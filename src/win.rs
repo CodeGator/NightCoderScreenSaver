@@ -17,7 +17,30 @@ pub fn instance() -> HINSTANCE {
     unsafe { GetModuleHandleW(std::ptr::null()) }
 }
 
+/// Appends a line to `NightCoderScreenSaver.log` in the temp folder, so that a failure nobody
+/// saw the message of can still be found. Failing to write it is no matter.
+pub fn log(message: &str) {
+    use std::io::Write;
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let path = std::env::temp_dir().join("NightCoderScreenSaver.log");
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(
+            file,
+            "[unix {seconds}] {} {}",
+            env!("CARGO_PKG_VERSION"),
+            message.replace('\n', " ")
+        );
+    }
+}
+
 pub fn error_box(message: &str) {
+    log(message);
     error_box_over(null_mut(), message);
 }
 

@@ -171,7 +171,12 @@ pub fn run(options: &Options, turn: &Turn) -> Result<(), String> {
         unsafe { ShowWindow(window, SW_SHOW) };
     }
     take_focus(display.window);
-    play(&gpu, display, options, Some(turn))
+    // Once the saver has been showing, a graphics device that fails (a driver reset or a display
+    // that slept, say) is not worth a box on the screen when someone comes back: note it and go.
+    if let Err(message) = play(&gpu, display, options, Some(turn)) {
+        crate::win::log(&format!("The saver stopped while running: {message}"));
+    }
+    Ok(())
 }
 
 /// Brings a window to the front and gives it the keyboard. Windows refuses
